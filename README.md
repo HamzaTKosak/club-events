@@ -22,6 +22,7 @@ A website where students can see student club events and register for them.
 - `api/prisma/seed.js` - sample data (Week 6)
 - `docs/er-diagram.png` - ER diagram of the database (Week 6)
 - `postman/` - Postman collection with all API requests (Week 5)
+- `events-web/` - the React app (Week 8)
 
 ## How to run
 
@@ -46,6 +47,16 @@ You need **Node.js** and **PostgreSQL** (user `postgres`, password `dev`, port `
    The terminal shows `Server on http://localhost:3000`.
 
 4. Open `index.html` with Live Server.
+
+5. The React app (Week 8), in a second terminal. Copy `events-web/.env.example` and name the copy `events-web/.env`, then:
+
+   ```
+   cd events-web
+   npm install
+   npm run dev
+   ```
+
+   Open `http://localhost:5173`.
 
 To see the data in the browser: `npx prisma studio` (in the `api` folder).
 
@@ -108,6 +119,22 @@ The API does not use arrays any more. All data is in a **PostgreSQL** database, 
 - A wrong date gives `400`. A server or database problem gives `500` with `{ "error": "..." }`.
 - `app.js` and `register.js` - the date now comes like `2026-12-02T00:00:00.000Z`, so we show only the day part.
 - Prisma writes safe SQL with parameters, so the API is safe from SQL injection.
+
+## Week 8: React single-page app
+
+`events-web/` is a React app (Vite + React Router). It uses our Express API from Week 6, so the data comes from PostgreSQL.
+
+| Page | URL | What it does |
+|------|-----|--------------|
+| List | `/` | All events, with loading, error and empty states |
+| Detail | `/events/:id` | One event, with Edit and Delete buttons |
+| New | `/new` | Form to create an event (POST) |
+| Edit | `/events/:id/edit` | The form loads the event and saves the changes (PUT) |
+
+- All fetch calls are in `events-web/src/services/api.js`: `getEvents`, `getEvent`, `createEvent`, `updateEvent`, `deleteEvent`
+- No mock data: every page gets its data from the API
+- The forms show the error message from the API, for example `title, date and place are required`
+- The address of the API is in `events-web/.env` (`VITE_API_URL`)
 
 ## Lighthouse Accessibility (Week 2)
 
