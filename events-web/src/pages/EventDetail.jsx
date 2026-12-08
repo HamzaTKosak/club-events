@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router";
+import { Link, useParams, useNavigate } from "react-router";
 import { getEvent, deleteEvent } from "../services/api.js";
 
 export default function EventDetail() {
@@ -33,6 +33,7 @@ export default function EventDetail() {
       {event.club && <p><strong>Club:</strong> {event.club}</p>}
       {event.organizer && <p><strong>Organizer:</strong> {event.organizer.name}</p>}
       {event.description && <p>{event.description}</p>}
+      <Link className="button" to={"/events/" + id + "/edit"}>Edit</Link>
       <button onClick={handleDelete}>Delete</button>
     </div>
   );

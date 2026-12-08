@@ -14,7 +14,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<EventList />} />
           <Route path="/events/:id" element={<EventDetail />} />
-          <Route path="/new" element={<EventForm />} />
+          {/* key: a new form for each page, so /new starts with empty inputs */}
+          <Route path="/new" element={<EventForm key="new" />} />
+          <Route path="/events/:id/edit" element={<EventForm key="edit" />} />
         </Routes>
       </main>
     </div>
