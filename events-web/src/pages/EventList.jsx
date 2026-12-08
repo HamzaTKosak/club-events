@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { getEvents } from "../services/api.js";
 
 export default function EventList() {
@@ -20,13 +21,16 @@ export default function EventList() {
   if (events.length === 0) return <p>No events yet.</p>;
 
   return (
-    <ul className="event-list">
-      {events.map(e => (
-        <li key={e.id}>
-          {e.title}
-          <p className="info">{e.date.slice(0, 10)} · {e.place}</p>
-        </li>
-      ))}
-    </ul>
+    <>
+      <h1>Events</h1>
+      <ul className="event-list">
+        {events.map(e => (
+          <li key={e.id}>
+            <Link to={"/events/" + e.id}>{e.title}</Link>
+            <p className="info">{e.date.slice(0, 10)} · {e.place}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
