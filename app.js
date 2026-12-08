@@ -1,6 +1,8 @@
 // Club Events - MIS 457
 // Week 4: load the events with fetch and async/await, show four states.
 // Week 5: the events come from our own API (api/server.js), not data.json.
+// Week 6: the API reads the events from PostgreSQL. The date comes like
+// "2026-12-02T00:00:00.000Z", so we use only the first 10 characters.
 
 const API_URL = "http://localhost:3000/api/events";
 
@@ -16,14 +18,19 @@ function showStatus(message, isError = false) {
   statusText.classList.toggle("error", isError);
 }
 
-// "2026-11-20" and "14:00" -> "Fri, Nov 20 · 14:00"
+// "2026-12-02T00:00:00.000Z" -> "2026-12-02"
+function dayOnly(date) {
+  return date.slice(0, 10);
+}
+
+// "2026-12-02" and "14:00" -> "Wed, Dec 2 · 14:00"
 function formatDate(date, time) {
-  const day = new Date(date + "T" + time).toLocaleDateString("en-US", {
+  const day = new Date(dayOnly(date) + "T12:00").toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric"
   });
-  return day + " · " + time;
+  return time ? day + " · " + time : day;
 }
 
 // Make one card for each event
@@ -39,7 +46,7 @@ function render(items) {
     const date = document.createElement("p");
     date.className = "date";
     const time = document.createElement("time");
-    time.dateTime = event.date + "T" + event.time;
+    time.dateTime = event.time ? dayOnly(event.date) + "T" + event.time : dayOnly(event.date);
     time.textContent = formatDate(event.date, event.time);
     date.append(time);
 

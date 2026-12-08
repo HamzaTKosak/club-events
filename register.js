@@ -1,6 +1,7 @@
 // Club Events - MIS 457
 // Week 3: form validation with JavaScript. Every field shows a clear error message.
 // Week 5: the event list comes from our API and the form sends a POST request.
+// Week 6: the API saves the registration in PostgreSQL.
 
 const API = "http://localhost:3000/api";
 
@@ -79,7 +80,7 @@ async function loadEvents() {
     for (const event of events) {
       const option = document.createElement("option");
       option.value = event.id;
-      option.textContent = event.title + " (" + event.date + ")";
+      option.textContent = event.title + " (" + event.date.slice(0, 10) + ")";
       eventSelect.append(option);
     }
   } catch (error) {

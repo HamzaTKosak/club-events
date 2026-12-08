@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "85ecbf86-f725-45ca-ae38-0a8aae4c3495",
 		"name": "Club Events API",
-		"description": "MIS 457 Week 5 - all requests of the Club Events API. Start the server first: cd api, npm install, npm start.",
+		"description": "MIS 457 Week 5-6 - all requests of the Club Events API. The data is in PostgreSQL (Prisma). Start the server first: cd api, npm install, npx prisma migrate dev, npx prisma db seed, npm start.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [

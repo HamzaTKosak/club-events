@@ -1,10 +1,13 @@
-// Club Events API - MIS 457 Week 5
-// Our own server with Express. The data is in arrays,
-// so it resets when the server restarts (we add a database later).
+// Club Events API - MIS 457
+// Week 5: our own server with Express (the data was in arrays).
+// Week 6: the data is in PostgreSQL now. We use Prisma to read and write it,
+// so the data is still there after the server restarts.
 
 const express = require("express");
 const cors = require("cors");
+const { PrismaClient } = require("@prisma/client");
 
+const prisma = new PrismaClient();
 const app = express();
 const PORT = 3000;
 
@@ -19,27 +22,32 @@ app.use((req, res, next) => {
   next();
 });
 
-let events = [
-  { id: 1, title: "Robotics Workshop", club: "Robotics Club", date: "2026-11-20", time: "14:00", place: "Engineering Building, Lab B-104", description: "Build a small robot with the Robotics Club. You do not need any experience." },
-  { id: 2, title: "CV Writing Workshop", club: "Career Club", date: "2026-11-24", time: "12:30", place: "Library, Seminar Room", description: "The Career Club will help you write a better CV. Bring your own CV if you have one." },
-  { id: 3, title: "Photography Walk", club: "Photography Club", date: "2026-11-28", time: "10:00", place: "Meeting point: Ulus Square", description: "Take photos of old Ankara with the Photography Club. A phone camera is enough." },
-  { id: 4, title: "Hackathon Info Session", club: "Software Club", date: "2026-12-01", time: "18:00", place: "Computer Lab 2", description: "The Software Club explains the rules of this year's hackathon. You can find a team here." },
-  { id: 5, title: "Board Game Night", club: "Board Game Club", date: "2026-12-03", time: "19:00", place: "Student Center Cafe", description: "Play board games with other students. Tea is free and beginners are welcome." },
-  { id: 6, title: "Winter Concert", club: "Music Club", date: "2026-12-10", time: "19:00", place: "Campus Concert Hall", description: "The Music Club and the university choir give a concert before the winter break." }
-];
-
-let registrations = [];
+// true if the text is a real date, for example "2026-12-18"
+function isValidDate(text) {
+  return !Number.isNaN(new Date(text).getTime());
+}
 
 // ---------- Events ----------
 
-// GET all events
-app.get("/api/events", (req, res) => {
+// GET all events (with the name of the organizer: a JOIN with the users table)
+app.get("/api/events", async (req, res) => {
+  const events = await prisma.event.findMany({
+    orderBy: { date: "asc" },
+    include: { organizer: { select: { id: true, name: true } } }
+  });
   res.json(events);
 });
 
 // GET one event
-app.get("/api/events/:id", (req, res) => {
-  const event = events.find(e => e.id === Number(req.params.id));
+app.get("/api/events/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(404).json({ error: "Event not found" });
+  }
+  const event = await prisma.event.findUnique({
+    where: { id },
+    include: { organizer: { select: { id: true, name: true } } }
+  });
   if (!event) {
     return res.status(404).json({ error: "Event not found" });
   }
@@ -47,58 +55,100 @@ app.get("/api/events/:id", (req, res) => {
 });
 
 // POST a new event
-app.post("/api/events", (req, res) => {
-  const { title, club, date, time, place, description } = req.body;
+app.post("/api/events", async (req, res) => {
+  const { title, club, date, time, place, description, organizerId } = req.body;
   if (!title || !date || !place) {
     return res.status(400).json({ error: "title, date and place are required" });
   }
-  const event = {
-    id: Date.now(),
-    title,
-    club: club ?? "",
-    date,
-    time: time ?? "",
-    place,
-    description: description ?? ""
-  };
-  events.push(event);
+  if (!isValidDate(date)) {
+    return res.status(400).json({ error: "date is not valid, send it like 2026-12-18" });
+  }
+  // organizerId is optional: an event may have no organizer
+  const orgId = organizerId ? Number(organizerId) : null;
+  if (orgId !== null) {
+    const organizer = Number.isInteger(orgId) ? await prisma.user.findUnique({ where: { id: orgId } }) : null;
+    if (!organizer) {
+      return res.status(400).json({ error: "organizer not found" });
+    }
+  }
+  const event = await prisma.event.create({
+    data: {
+      title,
+      club: club ?? "",
+      date: new Date(date),
+      time: time ?? "",
+      place,
+      description: description ?? "",
+      organizerId: orgId
+    }
+  });
   res.status(201).json(event);
 });
 
-// PUT: update an event
-app.put("/api/events/:id", (req, res) => {
-  const event = events.find(e => e.id === Number(req.params.id));
-  if (!event) {
+// PUT: update an event (only the fields we send)
+app.put("/api/events/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
     return res.status(404).json({ error: "Event not found" });
   }
-  event.title = req.body.title ?? event.title;
-  event.club = req.body.club ?? event.club;
-  event.date = req.body.date ?? event.date;
-  event.time = req.body.time ?? event.time;
-  event.place = req.body.place ?? event.place;
-  event.description = req.body.description ?? event.description;
+  const found = await prisma.event.findUnique({ where: { id } });
+  if (!found) {
+    return res.status(404).json({ error: "Event not found" });
+  }
+  if (req.body.date && !isValidDate(req.body.date)) {
+    return res.status(400).json({ error: "date is not valid, send it like 2026-12-18" });
+  }
+
+  const data = {};
+  if (req.body.title) data.title = req.body.title;
+  if (req.body.club !== undefined) data.club = req.body.club;
+  if (req.body.date) data.date = new Date(req.body.date);
+  if (req.body.time !== undefined) data.time = req.body.time;
+  if (req.body.place) data.place = req.body.place;
+  if (req.body.description !== undefined) data.description = req.body.description;
+
+  const event = await prisma.event.update({ where: { id }, data });
   res.json(event);
 });
 
-// DELETE an event
-app.delete("/api/events/:id", (req, res) => {
+// DELETE an event (its registrations are deleted too: onDelete: Cascade)
+app.delete("/api/events/:id", async (req, res) => {
   const id = Number(req.params.id);
-  if (!events.some(e => e.id === id)) {
+  if (!Number.isInteger(id)) {
     return res.status(404).json({ error: "Event not found" });
   }
-  events = events.filter(e => e.id !== id);
+  const found = await prisma.event.findUnique({ where: { id } });
+  if (!found) {
+    return res.status(404).json({ error: "Event not found" });
+  }
+  await prisma.event.delete({ where: { id } });
   res.status(204).end();
+});
+
+// ---------- Users ----------
+
+// GET all users
+app.get("/api/users", async (req, res) => {
+  const users = await prisma.user.findMany({ orderBy: { id: "asc" } });
+  res.json(users);
 });
 
 // ---------- Registrations (the form on register.html) ----------
 
-// GET all registrations
-app.get("/api/registrations", (req, res) => {
+// GET all registrations (with the user and the event title)
+app.get("/api/registrations", async (req, res) => {
+  const registrations = await prisma.registration.findMany({
+    orderBy: { id: "asc" },
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+      event: { select: { id: true, title: true } }
+    }
+  });
   res.json(registrations);
 });
 
 // POST a new registration
-app.post("/api/registrations", (req, res) => {
+app.post("/api/registrations", async (req, res) => {
   const { name, email, eventId, seats } = req.body;
   if (!name || !email || !eventId || !seats) {
     return res.status(400).json({ error: "name, email, eventId and seats are required" });
@@ -110,13 +160,44 @@ app.post("/api/registrations", (req, res) => {
   if (!Number.isInteger(seatCount) || seatCount < 1 || seatCount > 5) {
     return res.status(400).json({ error: "seats must be a number from 1 to 5" });
   }
-  const event = events.find(e => e.id === Number(eventId));
+  const id = Number(eventId);
+  const event = Number.isInteger(id) ? await prisma.event.findUnique({ where: { id } }) : null;
   if (!event) {
     return res.status(404).json({ error: "Event not found" });
   }
-  const registration = { id: Date.now(), name, email, eventId: event.id, seats: seatCount };
-  registrations.push(registration);
+
+  // find the user by email, or create a new user
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: { name, email }
+  });
+
+  // the same user can register for one event only once
+  const already = await prisma.registration.findUnique({
+    where: { userId_eventId: { userId: user.id, eventId: event.id } }
+  });
+  if (already) {
+    return res.status(400).json({ error: "You are already registered for this event" });
+  }
+
+  const registration = await prisma.registration.create({
+    data: { userId: user.id, eventId: event.id, seats: seatCount }
+  });
   res.status(201).json(registration);
+});
+
+// ---------- Errors ----------
+
+// a route that does not exist
+app.use((req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+// a bug on the server or the database is not running: always JSON
+app.use((error, req, res, next) => {
+  console.error(error);
+  res.status(500).json({ error: "Something went wrong on the server" });
 });
 
 app.listen(PORT, () => {

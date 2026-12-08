@@ -1,0 +1,49 @@
+// Club Events - MIS 457 Week 6
+// Our database tables. Prisma makes the SQL tables from this file:
+// npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// A student. One user can organize many events (one-to-many)
+// and can register for many events (many-to-many through Registration).
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  events        Event[]
+  registrations Registration[]
+}
+
+model Event {
+  id            Int            @id @default(autoincrement())
+  title         String
+  club          String         @default("")
+  date          DateTime
+  time          String         @default("")
+  place         String
+  description   String         @default("")
+  organizer     User?          @relation(fields: [organizerId], references: [id])
+  organizerId   Int?
+  registrations Registration[]
+}
+
+// The join table: many users join many events.
+// One user can register for the same event only once.
+model Registration {
+  id        Int      @id @default(autoincrement())
+  seats     Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId   Int
+
+  @@unique([userId, eventId])
+}
