@@ -48,7 +48,7 @@ You need **Node.js** and **PostgreSQL** (user `postgres`, password `dev`, port `
 
 4. Open `index.html` with Live Server.
 
-5. The React app (Week 8), in a second terminal. Copy `events-web/.env.example` and name the copy `events-web/.env`, then:
+5. The React app (Week 8), in a second terminal:
 
    ```
    cd events-web
