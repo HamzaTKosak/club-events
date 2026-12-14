@@ -36,6 +36,21 @@ nav a:hover {
   text-decoration: underline;
 }
 
+/* Week 9: the name of the logged-in user and the Log out button */
+nav {
+  align-items: center;
+}
+
+nav .user {
+  margin-left: auto;
+  color: #ffffff;
+}
+
+nav button {
+  margin: 0;
+  padding: 6px 14px;
+}
+
 main {
   max-width: 800px;
   margin: 0 auto;

@@ -4,12 +4,17 @@
 const BASE = import.meta.env.VITE_API_URL;
 
 async function request(path, options = {}) {
+  // Week 9: send the login token with every request (if we have one)
+  const token = localStorage.getItem("token");
   const res = await fetch(BASE + path, {
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {})
+    },
     ...options
   });
   if (!res.ok) {
-    // our API sends { "error": "..." } for 400, 404 and 500
+    // our API sends { "error": "..." } for 400, 401, 403, 404 and 500
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || "HTTP " + res.status);
   }
@@ -28,3 +33,11 @@ export const updateEvent = (id, data) =>
 
 export const deleteEvent = (id) =>
   request("/events/" + id, { method: "DELETE" });
+
+export const register = (name, email, password) =>
+  request("/auth/register",
+    { method: "POST", body: JSON.stringify({ name, email, password }) });
+
+export const login = (email, password) =>
+  request("/auth/login",
+    { method: "POST", body: JSON.stringify({ email, password }) });
