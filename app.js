@@ -35,7 +35,8 @@ function formatDate(date, time) {
 
 // Make one card for each event
 function render(items) {
-  list.innerHTML = "";
+  // empty the list (we never put HTML text into the page)
+  list.replaceChildren();
 
   for (const event of items) {
     const article = document.createElement("article");
