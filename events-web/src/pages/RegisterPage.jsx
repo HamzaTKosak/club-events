@@ -37,6 +37,11 @@ export default function RegisterPage() {
       <label htmlFor="password">Password (at least 8 characters)</label>
       <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
 
+      <p className="info">
+        We save your name and email for your account. Please read our{" "}
+        <Link to="/privacy">privacy notice</Link>.
+      </p>
+
       <button>Sign up</button>
       <p>Already have an account? <Link to="/login">Log in</Link></p>
     </form>

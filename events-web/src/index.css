@@ -74,6 +74,12 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+footer {
+  padding: 16px 24px;
+  border-top: 1px solid #dddddd;
+  text-align: center;
+}
+
 /* ---------- list ---------- */
 .event-list {
   margin: 0;
