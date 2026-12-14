@@ -26,12 +26,13 @@ A website where students can see student club events and register for them.
 
 ## How to run
 
-You need **Node.js** and **PostgreSQL** (user `postgres`, password `dev`, port `5432`).
+You need **Node.js 20.6 or newer** and **PostgreSQL** (user `postgres`, password `dev`, port `5432`).
 
 1. Start PostgreSQL (installer: it runs as a service; Docker: `docker start mis457-db`).
 
 2. Make the `.env` file: copy `api/.env.example` and name the copy `api/.env`.
    If your PostgreSQL password is not `dev`, change it in the file.
+   Write your own long random text for `JWT_SECRET` (Week 9).
    The `.env` file is in `.gitignore`, so it is never pushed to GitHub.
 
 3. Install, create the tables, add the sample data and start the API:
@@ -80,12 +81,14 @@ In Week 5 the data was in arrays in `api/server.js`, so it was gone after a rest
 |--------|-----|---------|---------|--------|
 | GET | `/api/events` | List all events | 200 | - |
 | GET | `/api/events/:id` | One event | 200 | 404 |
-| POST | `/api/events` | Create an event | 201 | 400 |
-| PUT | `/api/events/:id` | Update an event | 200 | 404 |
-| DELETE | `/api/events/:id` | Delete an event | 204 | 404 |
+| POST | `/api/events` | Create an event (login) | 201 | 400, 401 |
+| PUT | `/api/events/:id` | Update an event (only the organizer) | 200 | 401, 403, 404 |
+| DELETE | `/api/events/:id` | Delete an event (only the organizer) | 204 | 401, 403, 404 |
 | GET | `/api/registrations` | List all registrations | 200 | - |
 | POST | `/api/registrations` | Register for an event (the form) | 201 | 400, 404 |
-| GET | `/api/users` | List all users (Week 6) | 200 | - |
+| GET | `/api/users` | List all users, only id and name (Week 6) | 200 | - |
+| POST | `/api/auth/register` | Create an account (Week 9) | 201 | 400 |
+| POST | `/api/auth/login` | Log in, get a token (Week 9) | 200 | 400, 401 |
 
 - The frontend uses the API now, not `data.json`: `app.js` loads the events and `register.js` sends the form with `POST`
 - Errors always have the same format: `{ "error": "message" }`
@@ -135,6 +138,18 @@ The API does not use arrays any more. All data is in a **PostgreSQL** database, 
 - No mock data: every page gets its data from the API
 - The forms show the error message from the API, for example `title, date and place are required`
 - The address of the API is in `events-web/.env` (`VITE_API_URL`)
+
+## Week 9: Login and web security
+
+- **Accounts:** sign up (`/register`), log in (`/login`) and log out (button in the menu). The API routes are `POST /api/auth/register` and `POST /api/auth/login`. Login gives a JWT that works for 2 hours.
+- **Passwords:** saved only as a bcrypt hash (`User.passwordHash`, new migration `add_password`). The API never sends an email or a password hash.
+- **Protected routes:** `POST`, `PUT` and `DELETE /api/events` need the header `Authorization: Bearer <token>`, otherwise `401 Please log in`. Only the organizer of an event can change or delete it, otherwise `403 Not your event`. A new event gets the logged-in user as organizer.
+- **React:** `/new` and `/events/:id/edit` are only for logged-in users. Only the organizer sees the Edit and Delete buttons, and the API checks it again.
+- **Secrets:** `JWT_SECRET` is only in `api/.env`. No `.env` file is on GitHub, only `.env.example`.
+- **XSS:** no `innerHTML`. React shows user text with `{ }`, and `app.js` uses `textContent`.
+- **Privacy:** the `/privacy` page is our privacy notice (KVKK): what data we keep, why and for how long.
+- **Sample accounts** (after `npx prisma db seed`): `hamza@example.com`, `enes@example.com`, `bedirhan@example.com`, password `events2026`.
+- **Postman:** run "Login" first, it saves the token for the other requests.
 
 ## Lighthouse Accessibility (Week 2)
 
