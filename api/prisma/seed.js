@@ -3,24 +3,28 @@
 // You can run it again: it does not make the same rows two times.
 
 const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient();
 
 async function main() {
-  // upsert: create the user, or do nothing if the email is already there
+  // Week 9: the sample users can log in with this password (saved as a bcrypt hash)
+  const passwordHash = await bcrypt.hash("events2026", 10);
+
+  // upsert: create the user, or only set the password if the email is already there
   const hamza = await prisma.user.upsert({
     where: { email: "hamza@example.com" },
-    update: {},
-    create: { name: "Hamza Talha Koşak", email: "hamza@example.com" }
+    update: { passwordHash },
+    create: { name: "Hamza Talha Koşak", email: "hamza@example.com", passwordHash }
   });
   const enes = await prisma.user.upsert({
     where: { email: "enes@example.com" },
-    update: {},
-    create: { name: "Enes Kaan Duran", email: "enes@example.com" }
+    update: { passwordHash },
+    create: { name: "Enes Kaan Duran", email: "enes@example.com", passwordHash }
   });
   const bedirhan = await prisma.user.upsert({
     where: { email: "bedirhan@example.com" },
-    update: {},
-    create: { name: "Bedirhan Bayır", email: "bedirhan@example.com" }
+    update: { passwordHash },
+    create: { name: "Bedirhan Bayır", email: "bedirhan@example.com", passwordHash }
   });
 
   // add the events only when the table is empty

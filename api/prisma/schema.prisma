@@ -17,6 +17,8 @@ model User {
   id            Int            @id @default(autoincrement())
   name          String
   email         String         @unique
+  // Week 9: the bcrypt hash of the password, never the password itself
+  passwordHash  String         @default("")
   events        Event[]
   registrations Registration[]
 }

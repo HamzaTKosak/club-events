@@ -2,14 +2,24 @@
 // Week 5: our own server with Express (the data was in arrays).
 // Week 6: the data is in PostgreSQL now. We use Prisma to read and write it,
 // so the data is still there after the server restarts.
+// Week 9: accounts (register, login with JWT) and protected write routes.
+// Start it with: node --env-file=.env server.js (npm start does this)
 
 const express = require("express");
 const cors = require("cors");
 const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const prisma = new PrismaClient();
 const app = express();
 const PORT = 3000;
+
+// the secret for the tokens comes only from .env, never from the code
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is missing. Add it to .env and start with npm start.");
+  process.exit(1);
+}
 
 // the frontend runs on another port (Live Server), so we allow it with cors
 app.use(cors());
@@ -127,10 +137,54 @@ app.delete("/api/events/:id", async (req, res) => {
 
 // ---------- Users ----------
 
-// GET all users
+// GET all users: only id and name (never the email or the password hash)
 app.get("/api/users", async (req, res) => {
-  const users = await prisma.user.findMany({ orderBy: { id: "asc" } });
+  const users = await prisma.user.findMany({
+    orderBy: { id: "asc" },
+    select: { id: true, name: true }
+  });
   res.json(users);
+});
+
+// ---------- Accounts (Week 9) ----------
+
+// POST register: save the user with a bcrypt hash of the password
+app.post("/api/auth/register", async (req, res) => {
+  const { name, email, password } = req.body;
+  if (!name || !email || !password || password.length < 8) {
+    return res.status(400).json({ error: "Name, email, password (8+)" });
+  }
+  if (!email.includes("@")) {
+    return res.status(400).json({ error: "email is not valid" });
+  }
+  const used = await prisma.user.findUnique({ where: { email } });
+  if (used && used.passwordHash !== "") {
+    return res.status(400).json({ error: "Email already used" });
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  // a user from the old register form has no password yet: give it one
+  const user = used
+    ? await prisma.user.update({ where: { id: used.id }, data: { name, passwordHash } })
+    : await prisma.user.create({ data: { name, email, passwordHash } });
+  res.status(201).json({ id: user.id, name: user.name });
+});
+
+// POST login: check the password, then give a token for 2 hours
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Missing data" });
+  }
+  const user = await prisma.user.findUnique({ where: { email } });
+  const ok = user && user.passwordHash !== "" &&
+    await bcrypt.compare(password, user.passwordHash);
+  if (!ok) {
+    // the same message for a wrong email and a wrong password
+    return res.status(401).json({ error: "Wrong email or password" });
+  }
+  const token = jwt.sign({ userId: user.id, name: user.name },
+    process.env.JWT_SECRET, { expiresIn: "2h" });
+  res.json({ token, name: user.name, userId: user.id });
 });
 
 // ---------- Registrations (the form on register.html) ----------
