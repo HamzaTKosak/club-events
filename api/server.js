@@ -32,6 +32,18 @@ app.use((req, res, next) => {
   next();
 });
 
+// Week 9: the guard. Write routes need "Authorization: Bearer <token>".
+// No token or a wrong / old token -> 401
+function requireAuth(req, res, next) {
+  const token = (req.headers.authorization || "").replace("Bearer ", "");
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: "Please log in" });
+  }
+}
+
 // true if the text is a real date, for example "2026-12-18"
 function isValidDate(text) {
   return !Number.isNaN(new Date(text).getTime());
@@ -64,22 +76,14 @@ app.get("/api/events/:id", async (req, res) => {
   res.json(event);
 });
 
-// POST a new event
-app.post("/api/events", async (req, res) => {
-  const { title, club, date, time, place, description, organizerId } = req.body;
+// POST a new event (only when logged in)
+app.post("/api/events", requireAuth, async (req, res) => {
+  const { title, club, date, time, place, description } = req.body;
   if (!title || !date || !place) {
     return res.status(400).json({ error: "title, date and place are required" });
   }
   if (!isValidDate(date)) {
     return res.status(400).json({ error: "date is not valid, send it like 2026-12-18" });
-  }
-  // organizerId is optional: an event may have no organizer
-  const orgId = organizerId ? Number(organizerId) : null;
-  if (orgId !== null) {
-    const organizer = Number.isInteger(orgId) ? await prisma.user.findUnique({ where: { id: orgId } }) : null;
-    if (!organizer) {
-      return res.status(400).json({ error: "organizer not found" });
-    }
   }
   const event = await prisma.event.create({
     data: {
@@ -89,14 +93,15 @@ app.post("/api/events", async (req, res) => {
       time: time ?? "",
       place,
       description: description ?? "",
-      organizerId: orgId
+      // the organizer is the logged-in user
+      organizerId: req.user.userId
     }
   });
   res.status(201).json(event);
 });
 
-// PUT: update an event (only the fields we send)
-app.put("/api/events/:id", async (req, res) => {
+// PUT: update an event (only the fields we send, only the organizer)
+app.put("/api/events/:id", requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     return res.status(404).json({ error: "Event not found" });
@@ -104,6 +109,10 @@ app.put("/api/events/:id", async (req, res) => {
   const found = await prisma.event.findUnique({ where: { id } });
   if (!found) {
     return res.status(404).json({ error: "Event not found" });
+  }
+  // logged in is not enough: it must be your event
+  if (found.organizerId !== req.user.userId) {
+    return res.status(403).json({ error: "Not your event" });
   }
   if (req.body.date && !isValidDate(req.body.date)) {
     return res.status(400).json({ error: "date is not valid, send it like 2026-12-18" });
@@ -121,8 +130,8 @@ app.put("/api/events/:id", async (req, res) => {
   res.json(event);
 });
 
-// DELETE an event (its registrations are deleted too: onDelete: Cascade)
-app.delete("/api/events/:id", async (req, res) => {
+// DELETE an event (only the organizer; its registrations are deleted too: onDelete: Cascade)
+app.delete("/api/events/:id", requireAuth, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     return res.status(404).json({ error: "Event not found" });
@@ -130,6 +139,9 @@ app.delete("/api/events/:id", async (req, res) => {
   const found = await prisma.event.findUnique({ where: { id } });
   if (!found) {
     return res.status(404).json({ error: "Event not found" });
+  }
+  if (found.organizerId !== req.user.userId) {
+    return res.status(403).json({ error: "Not your event" });
   }
   await prisma.event.delete({ where: { id } });
   res.status(204).end();
@@ -189,12 +201,12 @@ app.post("/api/auth/login", async (req, res) => {
 
 // ---------- Registrations (the form on register.html) ----------
 
-// GET all registrations (with the user and the event title)
+// GET all registrations (with the user name and the event title, no emails)
 app.get("/api/registrations", async (req, res) => {
   const registrations = await prisma.registration.findMany({
     orderBy: { id: "asc" },
     include: {
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: { id: true, name: true } },
       event: { select: { id: true, title: true } }
     }
   });
