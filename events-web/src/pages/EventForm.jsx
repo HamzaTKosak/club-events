@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { createEvent, getEvent, updateEvent } from "../services/api.js";
+import { createEvent, getEvent, updateEvent } from "../services/api";
 
 // One form for two pages:
 // /new             -> create a new event (POST)

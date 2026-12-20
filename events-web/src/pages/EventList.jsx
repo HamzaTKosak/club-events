@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { getEvents } from "../services/api.js";
+import { getEvents } from "../services/api";
 
 export default function EventList() {
   const [events, setEvents] = useState([]);

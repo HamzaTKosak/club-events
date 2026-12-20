@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { register, login } from "../services/api.js";
+import { register, login } from "../services/api";
 import { useAuth } from "../auth.jsx";
 
 export default function RegisterPage() {

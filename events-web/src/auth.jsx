@@ -29,4 +29,6 @@ export function AuthProvider({ children }) {
   );
 }
 
+// this small hook lives with its provider, so the lint rule is off for one line
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);
