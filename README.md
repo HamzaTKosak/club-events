@@ -18,13 +18,15 @@ A website where students can see student club events and register for them.
 - `app.js` - loads the events and makes the event cards
 - `register.js` - form validation and sending the form
 - `api/` - our Express API (Week 5), with PostgreSQL and Prisma (Week 6)
+- `api/app.js` - the app and all routes, `api/server.js` - starts it (Week 10)
+- `api/tests/` - the tests (Week 10)
 - `api/prisma/schema.prisma` - our database tables (Week 6)
 - `api/prisma/seed.js` - sample data (Week 6)
 - `docs/er-diagram.png` - ER diagram of the database (Week 6)
 - `postman/` - Postman collection with all API requests (Week 5)
 - `events-web/` - the React app (Week 8)
 
-## How to run
+## How to run the app
 
 You need **Node.js 20.6 or newer** and **PostgreSQL** (user `postgres`, password `dev`, port `5432`).
 
@@ -60,6 +62,34 @@ You need **Node.js 20.6 or newer** and **PostgreSQL** (user `postgres`, password
    Open `http://localhost:5173`.
 
 To see the data in the browser: `npx prisma studio` (in the `api` folder).
+
+## How to run the tests
+
+The tests use their own database `events_test`, so the real data stays safe. PostgreSQL must be running.
+
+1. Copy `api/.env.test.example` and name the copy `api/.env.test`.
+   If your PostgreSQL password is not `dev`, change it there and in `api/vitest.config.mjs`.
+
+2. In the `api` folder (after `npm install`), create the test database. You need this only the first time:
+
+   ```
+   npm run test:db
+   ```
+
+3. Run the tests:
+
+   ```
+   npm test
+   ```
+
+   All 26 tests are green. Press `q` to stop.
+
+4. Check the types and the code of the React app, in the `events-web` folder. Both show no errors:
+
+   ```
+   npx tsc --noEmit
+   npm run lint
+   ```
 
 ## Week 3: JavaScript and the DOM
 
@@ -117,7 +147,7 @@ The API does not use arrays any more. All data is in a **PostgreSQL** database, 
 - `api/prisma/schema.prisma` - the models `User`, `Event` and `Registration`
 - `api/prisma/migrations/` - the SQL that makes the tables (made by `npx prisma migrate dev --name init`)
 - `api/prisma/seed.js` - 3 users, 6 events and 1 registration. You can run it again: it does not add the same rows two times.
-- `api/server.js` - every route uses Prisma. `GET /api/events` also sends the organizer name (a JOIN with the users table).
+- `api/server.js` (the routes are in `api/app.js` since Week 10) - every route uses Prisma. `GET /api/events` also sends the organizer name (a JOIN with the users table).
 - The registration form now saves a user (found by email, or created) and a registration in the database. Registering two times for the same event gives `400`.
 - A wrong date gives `400`. A server or database problem gives `500` with `{ "error": "..." }`.
 - `app.js` and `register.js` - the date now comes like `2026-12-02T00:00:00.000Z`, so we show only the day part.
@@ -134,9 +164,9 @@ The API does not use arrays any more. All data is in a **PostgreSQL** database, 
 | New | `/new` | Form to create an event (POST) |
 | Edit | `/events/:id/edit` | The form loads the event and saves the changes (PUT) |
 
-- All fetch calls are in `events-web/src/services/api.js`: `getEvents`, `getEvent`, `createEvent`, `updateEvent`, `deleteEvent`
+- All fetch calls are in `events-web/src/services/api.ts` (it was `api.js` until Week 10): `getEvents`, `getEvent`, `createEvent`, `updateEvent`, `deleteEvent`
 - No mock data: every page gets its data from the API
-- The forms show the error message from the API, for example `title, date and place are required`
+- The forms show the error message from the API, for example `Title is required`
 - The address of the API is in `events-web/.env` (`VITE_API_URL`)
 
 ## Week 9: Login and web security
@@ -150,6 +180,19 @@ The API does not use arrays any more. All data is in a **PostgreSQL** database, 
 - **Privacy:** the `/privacy` page is our privacy notice (KVKK): what data we keep, why and for how long.
 - **Sample accounts** (after `npx prisma db seed`): `hamza@example.com`, `enes@example.com`, `bedirhan@example.com`, password `events2026`.
 - **Postman:** run "Login" first, it saves the token for the other requests.
+
+## Week 10: Testing and TypeScript
+
+- **Unit tests** (`api/tests/validate.test.js`): the small function `validateEvent` in `api/validate.js` checks a new event. `POST /api/events` uses it.
+- **API tests** (`api/tests/events.test.js` and `api/tests/auth.test.js`): Supertest sends requests to the app, like Postman in code. They check
+  - the happy path: 200, 201 and 204
+  - bad input: 400 (no title, short password, email already used)
+  - security: 401 without a token or with a wrong token or password, and 403 for another user's event
+  - missing events: 404
+  - personal data: passwords are saved as bcrypt hashes, and `GET /api/users` never shows emails or hashes
+- **app.js and server.js:** `app.js` has the routes, `server.js` starts them on port 3000. The tests import `app.js`, so they do not need a running server.
+- **Test database:** `events_test`, set in `api/vitest.config.mjs`
+- **TypeScript:** `events-web/src/services/api.ts` has the types of our API data (`EventItem`, `EventData`, `LoginData`). `npx tsc --noEmit` shows no errors.
 
 ## Lighthouse Accessibility (Week 2)
 
