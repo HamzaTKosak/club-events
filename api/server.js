@@ -10,6 +10,7 @@ const cors = require("cors");
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { validateEvent } = require("./validate.js");
 
 const prisma = new PrismaClient();
 const app = express();
@@ -79,11 +80,9 @@ app.get("/api/events/:id", async (req, res) => {
 // POST a new event (only when logged in)
 app.post("/api/events", requireAuth, async (req, res) => {
   const { title, club, date, time, place, description } = req.body;
-  if (!title || !date || !place) {
-    return res.status(400).json({ error: "title, date and place are required" });
-  }
-  if (!isValidDate(date)) {
-    return res.status(400).json({ error: "date is not valid, send it like 2026-12-18" });
+  const error = validateEvent(req.body);
+  if (error) {
+    return res.status(400).json({ error });
   }
   const event = await prisma.event.create({
     data: {
